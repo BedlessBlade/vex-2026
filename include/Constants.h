@@ -37,10 +37,11 @@ static constexpr short kMaxRPM = 200;
 static constexpr float kSlowTranslationScale = 0.35f;
 static constexpr float kSlowRotationScale = 0.25f;
 
-static constexpr uint8_t kTranslationExpo = 60;
-static constexpr uint8_t kRotationExpo = 75;
-static constexpr uint8_t kTranslationDeadband = 5;
-static constexpr uint8_t kRotationDeadband = 5;
+static constexpr float kTranslationExpo = 0.60f;
+static constexpr float kRotationExpo = 0.75f;
+
+static constexpr float kTranslationDeadband = 0.04f;
+static constexpr float kRotationDeadband = 0.04f;
 
 static constexpr float kDriveP = 40.0f;
 static constexpr float kDriveI = 10.0f;

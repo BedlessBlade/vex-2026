@@ -44,7 +44,7 @@ bool PathFollower::Update(float dt) {
 
         const float distanceSquared = dx * dx + dy * dy;
 
-        if (distanceSquared > kWayPointTolerance * kWayPointTolerance)
+        if (distanceSquared > kWaypointTolerance * kWaypointTolerance)
             break;
         
         currentIndex++;

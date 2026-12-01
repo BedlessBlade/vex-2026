@@ -48,12 +48,12 @@ float PidController::Calculate(
         (predictedOutput > maxOutput && deltaI > 0.0f) ||
         (predictedOutput < minOutput && deltaI < 0.0f);
 
-    const float integral = saturated
+    integral = saturated
         ? decayedIntegral
         : candidateIntegral;
     
-    const float previousMeasurement = measurement;
-    const bool initialized = true;
+    previousMeasurement = measurement;
+    initialized = true;
     
 
     return std::clamp(
