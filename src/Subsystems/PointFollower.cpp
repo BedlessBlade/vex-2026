@@ -6,11 +6,14 @@
 void PointFollower::SetTarget(
     float x,
     float y,
-    float heading
+    float heading,
+    bool reset
 ) {
     target = {x, y, heading};
 
-    Reset();
+    if (reset) {
+        Reset();
+    }
 }
 
 void PointFollower::Reset() {

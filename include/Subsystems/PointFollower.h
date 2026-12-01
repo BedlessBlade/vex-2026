@@ -9,7 +9,7 @@ class PointFollower : public Singleton<PointFollower> {
     friend class Singleton<PointFollower>;
 
 public:
-    void SetTarget(float x, float y, float heading);
+    void SetTarget(float x, float y, float heading, bool reset = true);
 
     bool Update(float dt);
 
