@@ -11,6 +11,17 @@
 
 static pros::Imu imu(kImuPort);
 
+static constexpr int kOdometryStatusLine = 0;
+
+static bool TryInitializeOdometry(float imuHeading) {
+    if (!std::isfinite(imuHeading) || !XDrive::GetInstance().Initialize() ||
+        !WheelOdometry::GetInstance().Initialize(imuHeading)) {
+        return false;
+    }
+
+    pros::lcd::clear_line(kOdometryStatusLine);
+    return true;
+}
 
 void on_center_button() {
 	static bool pressed = false;
@@ -29,17 +40,13 @@ bool IsSlowMode(pros::Controller& controller) {
 }
 
 void initialize() {
-	imu.reset(true);
+    imu.reset(true);
+    pros::lcd::initialize();
+    pros::lcd::register_btn1_cb(on_center_button);
 
-	WheelOdometry::GetInstance().Initialize(
-		imu.get_rotation() * kDegreesToRadians
-	);
-
-	pros::lcd::initialize();
-
-	pros::lcd::register_btn1_cb(on_center_button);
-
-	XDrive::GetInstance();
+    if (!TryInitializeOdometry(imu.get_rotation() * kDegreesToRadians)) {
+        pros::lcd::set_text(kOdometryStatusLine, "Odometry waiting for sensors");
+    }
 }
 
 void disabled() {}
@@ -51,18 +58,19 @@ void autonomous() {}
 void opcontrol() {
     pros::Controller master(pros::E_CONTROLLER_MASTER);
     auto& drive = XDrive::GetInstance();
-
-	auto& odometry = WheelOdometry::GetInstance();
+    auto& odometry = WheelOdometry::GetInstance();
 
     while (true) {
+        const float imuHeading = imu.get_rotation() * kDegreesToRadians;
+        const bool poseReady = odometry.IsInitialized()
+            ? odometry.Update(imuHeading)
+            : TryInitializeOdometry(imuHeading);
 
-		const float heading = imu.get_rotation() * kDegreesToRadians;
-
-		if (!odometry.Update(heading)) {
-			drive.Drive(0.0f, 0.0f, 0.0f);
-			pros::delay(kLoopPeriodMs);
-			continue;
-		}
+        if (!poseReady) {
+            drive.Drive(0.0f, 0.0f, 0.0f);
+            pros::delay(kLoopPeriodMs);
+            continue;
+        }
 
         float x = master.get_analog(ANALOG_LEFT_X)
             * kJoystickScale;
@@ -91,11 +99,7 @@ void opcontrol() {
 			rotation *= kSlowRotationScale;
 		}
 
-        if (std::isfinite(heading)) {
-            drive.DriveFieldRelative(x, y, rotation, heading);
-        } else {
-            drive.Drive(0.0f, 0.0f, 0.0f);
-        }
+        drive.DriveFieldRelative(x, y, rotation, odometry.GetPose().heading);
 
         pros::delay(kLoopPeriodMs);
     }

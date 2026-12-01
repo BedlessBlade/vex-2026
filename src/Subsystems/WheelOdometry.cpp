@@ -39,7 +39,7 @@ bool WheelOdometry::Update(float imuHeading) {
     const float s = std::sin(midpointHeading);
 
     pose.x += dxRobot * c + dyRobot * s;
-    pose.y += dxRobot * s + dyRobot * c;
+    pose.y += -dxRobot * s + dyRobot * c;
     pose.heading = heading;
 
     previousEncoders = encoders;

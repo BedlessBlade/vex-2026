@@ -1,6 +1,7 @@
 #include "Constants.h"
 #include "XDrive.h"
 
+#include <algorithm>
 #include <cmath>
 
 
@@ -13,14 +14,23 @@ XDrive::XDrive()
 {}
 
 
-void XDrive::Drive(float x, float y, float rotation) {
-    const float a = y + x;
-    const float b = y - x;
+bool XDrive::Initialize() {
+    for (const auto* motor : {&front_left_motor, &front_right_motor,
+                              &back_left_motor, &back_right_motor}) {
+        if (motor->set_encoder_units(pros::MotorUnits::degrees) != 1) {
+            return false;
+        }
+    }
+    return true;
+}
 
-    float fl = a + rotation;  // left front motor speed
-    float fr = b - rotation;  // right front motor speed
-    float bl = a - rotation;  // left back motor speed
-    float br = b + rotation;  // right back motor speed
+
+void XDrive::Drive(float x, float y, float rotation) {
+
+    float fl = y + x + rotation;  // left front motor speed
+    float fr = y - x - rotation;  // right front motor speed
+    float bl = y - x + rotation;  // left back motor speed
+    float br = y + x - rotation;  // right back motor speed
 
     const float scale = std::max({
         1.0f,

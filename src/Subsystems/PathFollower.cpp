@@ -59,7 +59,7 @@ bool PathFollower::Update(float dt) {
         );
     }
 
-    if (follower.update(dt)) {
+    if (follower.Update(dt)) {
         finished = true;
     }
     

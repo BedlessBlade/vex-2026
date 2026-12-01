@@ -14,6 +14,7 @@ public:
     };
 
     bool Initialize(float imuHeading);
+    bool IsInitialized() const { return initialized; }
     bool Update(float imuHeading);
 
     bool ResetPose(const Pose2D& pose, float imuHeading);

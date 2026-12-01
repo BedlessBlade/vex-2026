@@ -9,7 +9,7 @@ class XDrive : public Singleton<XDrive> {
     friend class Singleton<XDrive>;
 
 public:
-    void Initialize();
+    bool Initialize();
     void Drive(float x, float y, float rotation);
 
     void DriveFieldRelative(
