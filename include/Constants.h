@@ -92,3 +92,6 @@ static constexpr float kPointPositionTolerance = 0.02f;
 static constexpr float kPointHeadingTolerance = 0.035f;
 
 static constexpr uint16_t kPointTimeoutMs = 5000;
+
+static constexpr float kWaypointTolerance = 0.10f;
+static constexpr uint32_t kPathTimeoutMs = 15000;

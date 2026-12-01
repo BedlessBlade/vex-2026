@@ -58,7 +58,11 @@ void opcontrol() {
 
 		const float heading = imu.get_rotation() * kDegreesToRadians;
 
-		odometry.Update(heading);
+		if (!odometry.Update(heading)) {
+			drive.Drive(0.0f, 0.0f, 0.0f);
+			pros::delay(kLoopPeriodMs);
+			continue;
+		}
 
         float x = master.get_analog(ANALOG_LEFT_X)
             * kJoystickScale;
