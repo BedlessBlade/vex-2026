@@ -14,7 +14,7 @@ This is my attempt to make an x-drive Vex robot with localization, path followin
 
 - [ ] Give the waypoint list a clear lifetime. A static array works for the first autonomous route.
 - [ ] Reject empty paths and waypoints with invalid coordinates or headings.
-- [ ] Advance intermediate waypoints by position tolerance. Require both position and heading tolerance at the final waypoint.
+- [x] Advance intermediate waypoints by position tolerance. Require both position and heading tolerance at the final waypoint.
 - [ ] Enforce `kPathTimeoutMs` across the entire route, including waypoint changes.
 - [ ] Propagate faults and cancellation to the caller, and stop the drivetrain when the route ends.
 
