@@ -123,14 +123,12 @@ void opcontrol() {
 
         if constexpr (kTeleopUsePointFollower) {
 
-            // Initialize the virtual target.
             if (!targetInitialized) {
                 target = pose;
                 follower.Reset();
                 targetInitialized = true;
             }
 
-            // Stop and discard accumulated error at idle.
             if (x == 0.0f && y == 0.0f &&
                 rotation == 0.0f) {
 
@@ -141,7 +139,6 @@ void opcontrol() {
                 continue;
             }
 
-            // Normalize diagonal joystick inputs.
             const float magnitudeSquared = x * x + y * y;
 
             if (magnitudeSquared > 1.0f) {
@@ -152,7 +149,6 @@ void opcontrol() {
                 y *= scale;
             }
 
-            // Integrate the requested translation.
             if (x != 0.0f || y != 0.0f) {
                 target.x += x * kTeleopMaxSpeed * dt;
                 target.y += y * kTeleopMaxSpeed * dt;
@@ -161,7 +157,6 @@ void opcontrol() {
                 target.y = pose.y;
             }
 
-            // Integrate the requested rotation.
             if (rotation != 0.0f) {
                 target.heading +=
                     rotation * kTeleopMaxAngularSpeed * dt;
@@ -169,7 +164,6 @@ void opcontrol() {
                 target.heading = pose.heading;
             }
 
-            // Limit accumulated position error.
             const float dx = target.x - pose.x;
             const float dy = target.y - pose.y;
 
@@ -187,14 +181,12 @@ void opcontrol() {
                 target.y = pose.y + dy * scale;
             }
 
-            // Limit accumulated heading error.
             target.heading = pose.heading + std::clamp(
                 target.heading - pose.heading,
                 -kTeleopMaxHeadingError,
                  kTeleopMaxHeadingError
             );
 
-            // Update the target without resetting the PIDs.
             follower.SetTarget(
                 target.x,
                 target.y,
@@ -205,7 +197,6 @@ void opcontrol() {
             follower.Update(dt, false);
 
         } else {
-            // Conventional field-centric driving.
             drive.DriveFieldRelative(
                 x, y, rotation, pose.heading
             );
