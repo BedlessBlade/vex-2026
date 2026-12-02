@@ -1,5 +1,5 @@
+
 #include "Subsystems/PathFollower.h"
-#include "Subsystems/XDrive.h"
 #include "Constants.h"
 
 #include <cmath>
@@ -10,13 +10,26 @@ bool PathFollower::SetPath(
 ) {
     Reset();
 
-    if (points == nullptr || count == 0)
+    if (points == nullptr || count == 0) {
+        result = MoveResult::InvalidTarget;
         return false;
+    }
+
+    for (std::size_t i = 0; i < count; i++) {
+        if (!std::isfinite(points[i].x) ||
+            !std::isfinite(points[i].y) ||
+            !std::isfinite(points[i].heading)) {
+
+            result = MoveResult::InvalidTarget;
+            return false;
+        }
+    }
 
     waypoints = points;
     pointCount = count;
     currentIndex = 0;
-    finished = false;
+
+    result = MoveResult::Running;
 
     PointFollower::GetInstance().SetTarget(
         waypoints[0].x,
@@ -27,14 +40,32 @@ bool PathFollower::SetPath(
     return true;
 }
 
-
-bool PathFollower::Update(float dt) {
-    if (finished)
-        return true;
+MoveResult PathFollower::Update(float dt) {
+    if (!IsActive())
+        return result;
 
     auto& follower = PointFollower::GetInstance();
+    auto& odometry = WheelOdometry::GetInstance();
 
-    const auto& pose = WheelOdometry::GetInstance().GetPose();
+    if (!odometry.IsInitialized() ||
+        !std::isfinite(dt) ||
+        dt <= 0.0f)
+        return EndMove(MoveResult::SensorFault);
+
+    const auto& pose = odometry.GetPose();
+
+    if (!std::isfinite(pose.x) ||
+        !std::isfinite(pose.y) ||
+        !std::isfinite(pose.heading))
+        return EndMove(MoveResult::SensorFault);
+
+    elapsedTime += dt;
+
+    if (elapsedTime >= kPathTimeoutMs * 0.001f)
+        return EndMove(MoveResult::TimedOut);
+
+    if (!follower.IsActive())
+        return EndMove(follower.GetResult());
 
     while (currentIndex < pointCount - 1) {
         const auto& point = waypoints[currentIndex];
@@ -44,9 +75,10 @@ bool PathFollower::Update(float dt) {
 
         const float distanceSquared = dx * dx + dy * dy;
 
-        if (distanceSquared > kWaypointTolerance * kWaypointTolerance)
+        if (distanceSquared >
+            kWaypointTolerance * kWaypointTolerance)
             break;
-        
+
         currentIndex++;
 
         const auto& next = waypoints[currentIndex];
@@ -59,22 +91,50 @@ bool PathFollower::Update(float dt) {
         );
     }
 
-    if (follower.Update(dt)) {
-        finished = true;
+    if (currentIndex == pointCount - 1 &&
+        follower.AtTarget()) {
+        return EndMove(MoveResult::Reached);
     }
-    
-    return finished;
+
+    const MoveResult pointResult =
+        follower.Update(dt, false);
+
+    if (pointResult != MoveResult::Running)
+        return EndMove(pointResult);
+
+    return result;
+}
+
+MoveResult PathFollower::GetResult() const {
+    return result;
+}
+
+bool PathFollower::IsActive() const {
+    return result == MoveResult::Running;
 }
 
 bool PathFollower::IsFinished() const {
-    return finished;
+    return !IsActive();
+}
+
+void PathFollower::Cancel() {
+    if (IsActive())
+        EndMove(MoveResult::Cancelled);
+}
+
+MoveResult PathFollower::EndMove(MoveResult finalResult) {
+    Reset();
+    result = finalResult;
+    return result;
 }
 
 void PathFollower::Reset() {
     waypoints = nullptr;
     pointCount = 0;
     currentIndex = 0;
-    finished = true;
+
+    elapsedTime = 0.0f;
+    result = MoveResult::Idle;
 
     PointFollower::GetInstance().Reset();
 }

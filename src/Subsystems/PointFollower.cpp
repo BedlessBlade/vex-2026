@@ -2,6 +2,7 @@
 #include "Subsystems/XDrive.h"
 
 #include <cmath>
+#include <algorithm>
 
 void PointFollower::SetTarget(
     float x,
@@ -9,17 +10,39 @@ void PointFollower::SetTarget(
     float heading,
     bool reset
 ) {
-    target = {x, y, heading};
+    if (!std::isfinite(x) ||
+        !std::isfinite(y) ||
+        !std::isfinite(heading)) {
 
-    if (reset) {
+        Reset();
+
+        result = MoveResult::InvalidTarget;
+
+        return;
+        }
+
+
+    if (reset || !IsActive()) {
         Reset();
     }
+    
+    target = {x, y, heading};
+    result = MoveResult::Running;
+}
+
+MoveResult PointFollower::EndMove(MoveResult finalResult) {
+    Reset();
+    result = finalResult;
+    return result;
 }
 
 void PointFollower::Reset() {
     xPID.Reset();
     yPID.Reset();
     headingPID.Reset();
+
+    elapsedTime = 0.0f;
+    result = MoveResult::Idle;
 
     XDrive::GetInstance().Drive(0.0f, 0.0f, 0.0f);
 
@@ -44,20 +67,39 @@ bool PointFollower::AtTarget() const {
     return positionReached && headingReached;
 };
 
-bool PointFollower::Update(float dt, bool stopAtTarget) {
+MoveResult PointFollower::Update(float dt, bool stopAtTarget) {
+    if (!IsActive())
+        return result;
+
     auto& drive = XDrive::GetInstance();
+    auto& odometry = WheelOdometry::GetInstance();
 
-    if (stopAtTarget && AtTarget()) {
-        drive.Drive(0.0f, 0.0f, 0.0f);
-        return true;
+    if (!odometry.IsInitialized())
+        return EndMove(MoveResult::SensorFault);
+
+    const auto& pose = odometry.GetPose();
+
+    if (!std::isfinite(pose.x) ||
+        !std::isfinite(pose.y) ||
+        !std::isfinite(pose.heading) ||
+        !std::isfinite(dt) ||
+        dt <= 0.0f)
+        return EndMove(MoveResult::SensorFault);
+
+    if (stopAtTarget) {
+        elapsedTime += dt;
+
+        if (AtTarget())
+            return EndMove(MoveResult::Reached);
+
+        if (elapsedTime >= kPointTimeoutMs * 0.001f)
+            return EndMove(MoveResult::TimedOut);
     }
-
-    const auto& pose = WheelOdometry::GetInstance().GetPose();
 
     float x = xPID.Calculate(target.x, pose.x, dt);
     float y = yPID.Calculate(target.y, pose.y, dt);
 
-    float headingError = std::remainder(
+    const float headingError = std::remainder(
         target.heading - pose.heading,
         2.0f * kPi
     );
@@ -68,12 +110,19 @@ bool PointFollower::Update(float dt, bool stopAtTarget) {
         dt
     );
 
+    if (!std::isfinite(x) ||
+        !std::isfinite(y) ||
+        !std::isfinite(rotation))
+        return EndMove(MoveResult::SensorFault);
+
     const float magnitudeSquared = x * x + y * y;
 
-    if (magnitudeSquared > kPointMaxSpeed * kPointMaxSpeed) {
+    if (magnitudeSquared >
+        kPointMaxSpeed * kPointMaxSpeed) {
 
-        const float scale = kPointMaxSpeed / std::sqrt(magnitudeSquared);
-        
+        const float scale =
+            kPointMaxSpeed / std::sqrt(magnitudeSquared);
+
         x *= scale;
         y *= scale;
     }
@@ -82,6 +131,18 @@ bool PointFollower::Update(float dt, bool stopAtTarget) {
         x, y, rotation, pose.heading
     );
 
-    return false;
-};
+    return result;
+}
 
+MoveResult PointFollower::GetResult() const {
+    return result;
+}
+
+bool PointFollower::IsActive() const {
+    return result == MoveResult::Running;
+}
+
+void PointFollower::Cancel() {
+    if (IsActive())
+        EndMove(MoveResult::Cancelled);
+}

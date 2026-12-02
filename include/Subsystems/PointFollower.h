@@ -5,13 +5,21 @@
 #include "Subsystems/WheelOdometry.h"
 #include "Constants.h"
 
+#include "Util/MoveResult.h"
+
 class PointFollower : public Singleton<PointFollower> {
     friend class Singleton<PointFollower>;
 
 public:
     void SetTarget(float x, float y, float heading, bool reset = true);
 
-    bool Update(float dt, bool stopAtTarger = true);
+    MoveResult Update(float dt, bool stopAtTarger = true);
+
+    MoveResult GetResult() const;
+
+    bool IsActive() const;
+
+    void Cancel();
 
     void Reset();
 
@@ -19,6 +27,12 @@ public:
 
 private:
     PointFollower() = default;
+
+    MoveResult EndMove(MoveResult finalResults);
+
+    MoveResult result = MoveResult::Idle;
+
+    float elapsedTime = 0.0f;
 
     WheelOdometry::Pose2D target{};
 
