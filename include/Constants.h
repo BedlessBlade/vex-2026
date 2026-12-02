@@ -6,6 +6,17 @@ using namespace std;
 
 
 
+static constexpr bool kClosedLoopDrive = true;
+
+static constexpr bool kTeleopUsePointFollower = true;
+
+static constexpr float kTeleopMaxSpeed = 0.40f;        // m/s
+static constexpr float kTeleopMaxAngularSpeed = 0.75f; // rad/s
+
+static constexpr float kTeleopMaxPositionError = 0.25f; // m
+static constexpr float kTeleopMaxHeadingError = 0.25f;  // rad
+
+
 static constexpr double kWheelDiameter = 0.1016; // meters
 static constexpr double kWheelRadius = kWheelDiameter / 2.0;
 
@@ -25,7 +36,6 @@ static constexpr int8_t kBackLeftMotorPort = 3;
 static constexpr int8_t kBackRightMotorPort = 4;
 
 static constexpr uint8_t kImuPort = 5;
-
 
 static constexpr float kDegreesToRadians = kPi / 180.0f;
 static constexpr float kRadiansToDegrees = 180.0f / kPi;

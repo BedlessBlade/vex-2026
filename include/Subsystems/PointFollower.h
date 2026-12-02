@@ -11,7 +11,7 @@ class PointFollower : public Singleton<PointFollower> {
 public:
     void SetTarget(float x, float y, float heading, bool reset = true);
 
-    bool Update(float dt);
+    bool Update(float dt, bool stopAtTarger = true);
 
     void Reset();
 
@@ -26,18 +26,18 @@ private:
         kPathXP,
         kPathXI,
         kPathXD,
-        kDriveTau,
-        kMinVoltage,
-        kMaxVoltage
+        kPathTau,
+        -1.0f,
+        1.0f
     };
 
     PidController yPID {
-        kPathXP,
-        kPathXI,
-        kPathXD,
-        kDriveTau,
-        kMinVoltage,
-        kMaxVoltage
+        kPathYP,
+        kPathYI,
+        kPathYD,
+        kPathTau,
+        -1.0f,
+        1.0f
     };
 
     PidController headingPID {

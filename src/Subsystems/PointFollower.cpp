@@ -44,10 +44,10 @@ bool PointFollower::AtTarget() const {
     return positionReached && headingReached;
 };
 
-bool PointFollower::Update(float dt) {
+bool PointFollower::Update(float dt, bool stopAtTarget) {
     auto& drive = XDrive::GetInstance();
 
-    if (AtTarget()) {
+    if (stopAtTarget && AtTarget()) {
         drive.Drive(0.0f, 0.0f, 0.0f);
         return true;
     }
