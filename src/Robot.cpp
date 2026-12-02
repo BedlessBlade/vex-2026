@@ -5,6 +5,8 @@
 #include "Subsystems/WheelOdometry.h"
 #include "Subsystems/PointFollower.h"
 #include "Subsystems/PathFollower.h"
+#include "Subsystems/AprilTagVision.h"
+
 
 #include "pros/imu.hpp"
 
@@ -50,6 +52,10 @@ void initialize() {
     if (!TryInitializeOdometry(imu.get_rotation() * kDegreesToRadians)) {
         pros::lcd::set_text(kOdometryStatusLine, "Odometry waiting for sensors");
     }
+
+	if (!AprilTagVision::GetInstance().Initialize()) {
+    	pros::lcd::set_text(3, "AI Vision initialization failed");
+	}
 }
 
 void disabled() {}

@@ -34,13 +34,17 @@ static constexpr int8_t kFrontLeftMotorPort = 1;
 static constexpr int8_t kFrontRightMotorPort = 2;
 static constexpr int8_t kBackLeftMotorPort = 3;
 static constexpr int8_t kBackRightMotorPort = 4;
+static constexpr int8_t kImuPort = 5;
+static constexpr int8_t kAiVisionPort = 6;
 
-static constexpr uint8_t kImuPort = 5;
 
 static constexpr float kDegreesToRadians = kPi / 180.0f;
 static constexpr float kRadiansToDegrees = 180.0f / kPi;
 
 static constexpr float kJoystickScale = 1.0f / 127.0f;
+
+static constexpr uint8_t kAIVisionPort = 6;
+static constexpr uint16_t kVisionPeriodMs = 50;
 
 static constexpr short kMaxRPM = 200;
 
